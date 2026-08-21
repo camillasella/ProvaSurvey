@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Survey del Team 🎉</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container { max-width: 680px; margin: 0 auto; }
+
+  /* TIMER BAR */
+  .timer-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(8px);
+    border-radius: 16px;
+    padding: 10px 16px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .timer-label {
+    color: white;
+    font-weight: 700;
+    font-size: 1rem;
+    white-space: nowrap;
+    min-width: 54px;
+  }
+  .timer-bar-bg {
+    flex: 1;
+    height: 10px;
+    background: rgba(255,255,255,0.25);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .timer-bar {
+    height: 10px;
+    background: white;
+    border-radius: 10px;
+    width: 100%;
+    transition: width 1s linear, background 1s;
+  }
+  .timer-bar.warning { background: #ffd166; }
+  .timer-bar.danger { background: #ef476f; }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    color: white;
+    padding: 20px 0 16px;
+  }
+  .header h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 6px; }
+  .header p { font-size: 0.95rem; opacity: 0.85; }
+  .progress-bar-wrap {
+    background: rgba(255,255,255,0.3);
+    border-radius: 20px;
+    height: 6px;
+    margin: 14px 0 6px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 6px;
+    background: white;
+    border-radius: 20px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+  .progress-label {
+    color: white;
+    font-size: 0.82rem;
+    text-align: center;
+    margin-bottom: 18px;
+    opacity: 0.9;
+  }
+
+  /* CARDS */
+  .card {
+    background: white;
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 20px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+    display: none;
+    animation: fadeIn 0.35s ease;
+  }
+  .card.active { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(12px); } to { opacity:1; transform: translateY(0); } }
+  .question-num {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #764ba2;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+  }
+  .question-text {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #1a1a2e;
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    border: 2px solid #e8e8f0;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-size: 0.97rem;
+    color: #333;
+  }
+  .option:hover { border-color: #764ba2; background: #f6f3ff; transform: translateX(3px); }
+  .option.selected { border-color: #764ba2; background: #f0ebff; color: #4a2080; font-weight: 600; }
+  .option.selected .opt-letter { background: #764ba2; color: white; }
+  .opt-letter {
+    width: 32px; height: 32px;
+    background: #e8e8f0;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.85rem;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 24px;
+  }
+  .btn {
+    flex: 1;
+    padding: 13px 20px;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-back { background: #f0ebff; color: #764ba2; }
+  .btn-back:hover { background: #e0d5ff; }
+  .btn-next { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+  .btn-next:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-next:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-submit { background: linear-gradient(135deg, #11998e, #38ef7d); color: white; }
+  .btn-submit:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* SPLASH */
+  .splash {
+    background: white;
+    border-radius: 24px;
+    padding: 40px 28px;
+    text-align: center;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+    margin-bottom: 20px;
+    animation: fadeIn 0.4s ease;
+  }
+  .splash-inner { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .splash-emoji { font-size: 3rem; }
+  .splash-title { font-size: 1.8rem; font-weight: 700; color: #1a1a2e; }
+  .splash-sub { color: #666; font-size: 1rem; line-height: 1.6; }
+  .splash-qr {
+    width: 230px; height: 230px;
+    border-radius: 16px;
+    padding: 6px;
+    background: white;
+    box-shadow: 0 4px 20px rgba(118,75,162,0.2);
+    border: 3px solid #f0ebff;
+    margin: 8px 0;
+  }
+  .splash-url {
+    font-family: monospace;
+    font-size: 0.85rem;
+    background: #f0ebff;
+    color: #764ba2;
+    padding: 6px 14px;
+    border-radius: 8px;
+    display: inline-block;
+  }
+
+  /* THANK YOU */
+  .thank-you {
+    background: white;
+    border-radius: 20px;
+    padding: 48px 28px;
+    text-align: center;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+    display: none;
+  }
+  .thank-you.active { display: block; animation: fadeIn 0.4s ease; }
+  .thank-you .emoji { font-size: 3.5rem; margin-bottom: 16px; }
+  .thank-you h2 { font-size: 1.6rem; color: #1a1a2e; margin-bottom: 10px; }
+  .thank-you p { color: #666; font-size: 1rem; line-height: 1.6; }
+  .sending { color: #764ba2; font-size: 0.9rem; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- TIMER BAR (nascosta finché non parte il survey) -->
+  <div class="timer-wrap" id="timerWrap" style="display:none">
+    <div class="timer-label" id="timerLabel">2:00</div>
+    <div class="timer-bar-bg">
+      <div class="timer-bar" id="timerBar"></div>
+    </div>
+    <span style="font-size:1.2rem">⏱️</span>
+  </div>
+
+  <!-- HEADER -->
+  <div class="header" id="mainHeader">
+    <h1>🎉 Survey del Team</h1>
+    <p>Domande assolutamente serie e professionali</p>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <div class="progress-label" id="progressLabel">Domanda 1 di 10</div>
+  </div>
+
+  <!-- SPLASH -->
+  <div id="splashScreen" class="splash">
+    <div class="splash-inner">
+      <div class="splash-emoji">🎉</div>
+      <h2 class="splash-title">Survey del Team</h2>
+      <p class="splash-sub">Scansiona il QR con il tuo telefono<br>e rispondi alle domande!</p>
+      <img src="data:image/png;base64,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GVEBICMqAGREBYCMqACQERUAMqICQEZUAMiICgCZI7e/Vrx5c2naNtHO5zNtJ2rFrdtoO3fhVpz4fFZMuy8nFQAyogJARlQAyIgKABlRASAjKgBkRAWAjKgAkBEVADKiAkBGVADIHLn9deIO0gp7Uz924pbUide8YtozrJz4u5jGSQWAjKgAkBEVADKiAkBGVADIiAoAGVEBICMqAGREBYCMqACQERUAMtduf1WmbSW92bSdsYr9q1+3c2Nt2v8J03bGnFQAyIgKABlRASAjKgBkRAWAjKgAkBEVADKiAkBGVADIiAoAGVEBIDNu++vETaEV0/Z5Vty6pzTt+3Pid2PFrXtlb36nK5xUAMiICgAZUQEgIyoAZEQFgIyoAJARFQAyogJARlQAyIgKABlRASDz/ekL+F2qfZ6dm1SVN+8OrThxA2rn92dFdV+3Pp83/96dVADIiAoAGVEBICMqAGREBYCMqACQERUAMqICQEZUAMiICgAZUQEg8/U8z6ev4Q9O3FPaeT0nblLt3CZ68+aSd/HrTrzmaZxUAMiICgAZUQEgIyoAZEQFgIyoAJARFQAyogJARlQAyIgKABlRASDz/ekLmG7aRtaJu14n7intvOZpTrz3W6/5xH0wJxUAMqICQEZUAMiICgAZUQEgIyoAZEQFgIyoAJARFQAyogJARlQAyHw9z/Ppa+AnTNsLmrZFVpl2zdN24SrTrnnn+7qVkwoAGVEBICMqAGREBYCMqACQERUAMqICQEZUAMiICgAZUQEgIyoAZMZtf+3cd5rmxI2jnar9q+qzKie+ixU798p2/p3KrXtuTioAZEQFgIyoAJARFQAyogJARlQAyIgKABlRASAjKgBkRAWAjKgAkPn+9AX8FdO2blZUm0InbhNVn1X9nZVrnrZJVTlxI2vFtP8TTnyGFScVADKiAkBGVADIiAoAGVEBICMqAGREBYCMqACQERUAMqICQEZUAMgcuf21YtpG1s7P2rkzNm236kQnPudp38Oddm6+Tbv3FU4qAGREBYCMqACQERUAMqICQEZUAMiICgAZUQEgIyoAZEQFgIyoAJC5dvuLH9u5JbXTtE2qW5/ztHvfeT07P+vE74+TCgAZUQEgIyoAZEQFgIyoAJARFQAyogJARlQAyIgKABlRASAjKgBkbH9d6MSNoxXVrtfOvzPNidto0/7OTides5MKABlRASAjKgBkRAWAjKgAkBEVADKiAkBGVADIiAoAGVEBICMqAGSu3f6atoczTbXvNM2tW1LV+1q5nhOf4YkbWbdyUgEgIyoAZEQFgIyoAJARFQAyogJARlQAyIgKABlRASAjKgBkRAWAzJHbX7fuVlV27int3KTa+d6nbUnt/Kxp975i2sbamzmpAJARFQAyogJARlQAyIgKABlRASAjKgBkRAWAjKgAkBEVADKiAkDm63meT18DAJdwUgEgIyoAZEQFgIyoAJARFQAyogJARlQAyIgKABlRASAjKgBkRAWAjKgAkBEVADKiAkBGVADIiAoAGVEBICMqAGREBYCMqACQERUAMqICQEZUAMiICgAZUQEgIyoAZEQFgIyoAJARFQAyogJARlQAyIgKABlRASAjKgBkRAWAjKgAkBEVADKiAkBGVADIiAoAGVEBICMqAGREBYCMqACQERUAMqICQEZUAMj8D2WrvSh3sa4EAAAAAElFTkSuQmCC" alt="QR Code" class="splash-qr">
+      <div class="splash-url">camillasella.github.io/ProvaSurvey</div>
+      <button class="btn btn-next" style="max-width:260px;margin:24px auto 0;display:block;" onclick="startSurvey()">Oppure rispondi qui →</button>
+    </div>
+  </div>
+
+  <div id="surveyCards" style="display:none"></div>
+
+  <div class="thank-you" id="thankYou">
+    <div class="emoji">🎊</div>
+    <h2>Grazie mille!</h2>
+    <p>Le tue risposte sono state registrate.<br>Ora vai a prendere un caffè, te lo sei meritato.</p>
+    <div class="sending" id="sendingStatus"></div>
+  </div>
+</div>
+
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw8uzetGEiNWyjQoVPGHUEyabq40O9OBUKuRZvLq_5ETacoi47Aixno58kWFYmjor0T/exec";
+const TOTAL_SECONDS = 120;
+
+const questions = [
+  { text: "Se potessi avere un superpotere inutile, quale sceglieresti?", emoji: "🦸",
+    options: ["Sapere sempre dove sono le mie chiavi","Far apparire un calzino alla volta","Parlare con i piccioni","Sapere esattamente quando sta per finire la batteria del telefono"] },
+  { text: "Quale animale sarebbe il peggior coinquilino?", emoji: "🐊",
+    options: ["Scimmia","Gabbiano","Coccodrillo","Gatto"] },
+  { text: "Se dovessi mangiare un solo alimento per una settimana, cosa sceglieresti?", emoji: "🍕",
+    options: ["Pizza","Pasta","Sushi","Patatine"] },
+  { text: "Quale oggetto sarebbe più inquietante se iniziasse improvvisamente a parlarti?", emoji: "😱",
+    options: ["Il frigorifero","Lo specchio","Il WC","La sveglia"] },
+  { text: "Quale situazione preferiresti affrontare?", emoji: "🤔",
+    options: ["Essere inseguito da 50 paperelle","Combattere contro un cavallo grande quanto un cane","Avere un cane grande quanto un cavallo","Dover spiegare internet a un cavernicolo"] },
+  { text: "Quale di questi lavori faresti più volentieri per un giorno?", emoji: "💼",
+    options: ["Astronauta","Critico di hotel di lusso","Tester di videogiochi","Addetto allo scivolo d'acqua"] },
+  { text: "Quale rumore ti dà più fastidio?", emoji: "😤",
+    options: ["Gesso sulla lavagna","Forchetta sul piatto","Una persona che mastica rumorosamente","Notifica del telefono quando non c'è nessuna notifica"] },
+  { text: "Se trovassi 1 milione di euro per terra, qual è la prima cosa che penseresti?", emoji: "💶",
+    options: ["\"Finalmente.\"","\"È sicuramente una trappola.\"","\"Devo chiamare qualcuno.\"","\"Quanto pesa un milione di euro?\""] },
+  { text: "Quale nome sarebbe più adatto a un supereroe completamente incompetente?", emoji: "🦹",
+    options: ["Capitan Boh","L'Uomo Quasi Invisibile","SuperDistrazione","Il Signor Forse"] },
+  { text: "Se potessi teletrasportarti immediatamente in un posto qualsiasi, dove andresti?", emoji: "✨",
+    options: ["Una spiaggia tropicale","New York","Casa mia","In un posto completamente casuale scelto dal computer"] }
+];
+
+const letters = ['A','B','C','D'];
+let answers = new Array(questions.length).fill(null);
+let current = 0;
+let timerInterval = null;
+let secondsLeft = TOTAL_SECONDS;
+let surveyStarted = false;
+
+function buildCards() {
+  const container = document.getElementById('surveyCards');
+  questions.forEach((q, i) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.id = 'card-' + i;
+    card.innerHTML = `
+      <div class="question-num">${q.emoji} Domanda ${i+1}</div>
+      <div class="question-text">${q.text}</div>
+      <div class="options" id="opts-${i}">
+        ${q.options.map((opt, j) => `
+          <div class="option" data-q="${i}" data-a="${j}" onclick="selectAnswer(${i},${j})">
+            <div class="opt-letter">${letters[j]}</div>
+            <span>${opt}</span>
+          </div>
+        `).join('')}
+      </div>
+      <div class="nav">
+        ${i > 0 ? `<button class="btn btn-back" onclick="goTo(${i-1})">← Indietro</button>` : '<div></div>'}
+        ${i < questions.length - 1
+          ? `<button class="btn btn-next" id="next-${i}" onclick="goTo(${i+1})" disabled>Avanti →</button>`
+          : `<button class="btn btn-submit" id="next-${i}" onclick="submitSurvey()" disabled>Invia risposte 🎉</button>`
+        }
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function startSurvey() {
+  document.getElementById('splashScreen').style.display = 'none';
+  document.getElementById('surveyCards').style.display = 'block';
+  document.getElementById('timerWrap').style.display = 'flex';
+  document.getElementById('card-0').classList.add('active');
+  surveyStarted = true;
+  updateProgress();
+  startTimer();
+}
+
+function startTimer() {
+  secondsLeft = TOTAL_SECONDS;
+  updateTimerDisplay();
+  timerInterval = setInterval(() => {
+    secondsLeft--;
+    updateTimerDisplay();
+    if (secondsLeft <= 0) {
+      clearInterval(timerInterval);
+      submitSurvey();
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(secondsLeft / 60);
+  const s = secondsLeft % 60;
+  document.getElementById('timerLabel').textContent = m + ':' + String(s).padStart(2,'0');
+  const pct = (secondsLeft / TOTAL_SECONDS) * 100;
+  const bar = document.getElementById('timerBar');
+  bar.style.width = pct + '%';
+  bar.className = 'timer-bar' + (pct <= 25 ? ' danger' : pct <= 50 ? ' warning' : '');
+}
+
+function selectAnswer(q, a) {
+  answers[q] = a;
+  document.querySelectorAll(`#opts-${q} .option`).forEach((el, j) => {
+    el.classList.toggle('selected', j === a);
+  });
+  const nextBtn = document.getElementById('next-' + q);
+  if (nextBtn) nextBtn.disabled = false;
+}
+
+function goTo(index) {
+  document.getElementById('card-' + current).classList.remove('active');
+  current = index;
+  document.getElementById('card-' + current).classList.add('active');
+  updateProgress();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateProgress() {
+  const pct = (current / questions.length) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `Domanda ${current+1} di ${questions.length}`;
+}
+
+function submitSurvey() {
+  if (timerInterval) clearInterval(timerInterval);
+  document.getElementById('card-' + current).classList.remove('active');
+  document.getElementById('surveyCards').style.display = 'none';
+  document.getElementById('timerWrap').style.display = 'none';
+  document.getElementById('progressBar').style.width = '100%';
+  document.getElementById('progressLabel').textContent = 'Completato! 🎉';
+  document.getElementById('thankYou').classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const status = document.getElementById('sendingStatus');
+  status.textContent = '📤 Invio risposte in corso...';
+
+  const payload = { answers: answers };
+
+  fetch(SCRIPT_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).then(() => {
+    status.textContent = '✅ Risposte inviate con successo!';
+  }).catch(() => {
+    status.textContent = '⚠️ Errore nell\'invio, riprova.';
+  });
+}
+
+buildCards();
+</script>
+</body>
+</html>
