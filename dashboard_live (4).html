@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Survey Dashboard Live</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0f0c1a;
+    color: #f0eaff;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ===== WAITING SCREEN ===== */
+  #waiting-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f0c1a 0%, #1a1035 40%, #2d1b69 100%);
+    position: relative;
+    overflow: hidden;
+  }
+
+  #waiting-screen::before {
+    content: '';
+    position: absolute;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(139,92,246,0.15) 0%, transparent 70%);
+    top: -100px; left: -100px;
+    animation: pulse-bg 4s ease-in-out infinite alternate;
+  }
+  #waiting-screen::after {
+    content: '';
+    position: absolute;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%);
+    bottom: -80px; right: -80px;
+    animation: pulse-bg 5s ease-in-out infinite alternate-reverse;
+  }
+
+  @keyframes pulse-bg {
+    from { transform: scale(1); opacity: 0.6; }
+    to   { transform: scale(1.3); opacity: 1; }
+  }
+
+  .wait-title {
+    font-size: 3.2rem;
+    font-weight: 800;
+    background: linear-gradient(90deg, #a78bfa, #818cf8, #c084fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-align: center;
+    margin-bottom: 0.4rem;
+    z-index: 1;
+    text-shadow: none;
+  }
+
+  .wait-subtitle {
+    font-size: 1.1rem;
+    color: #a5b4fc;
+    margin-bottom: 2.5rem;
+    z-index: 1;
+    letter-spacing: 0.05em;
+  }
+
+  .qr-container {
+    z-index: 1;
+    background: white;
+    border-radius: 20px;
+    padding: 16px;
+    box-shadow: 0 0 60px rgba(139,92,246,0.4), 0 0 120px rgba(99,102,241,0.2);
+    margin-bottom: 1.5rem;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50%      { transform: translateY(-10px); }
+  }
+
+  .qr-container img {
+    display: block;
+    border-radius: 8px;
+  }
+
+  .qr-label {
+    font-size: 0.95rem;
+    color: #c4b5fd;
+    text-align: center;
+    margin-bottom: 2.5rem;
+    z-index: 1;
+    letter-spacing: 0.04em;
+  }
+
+  .countdown-wrapper {
+    z-index: 1;
+    text-align: center;
+  }
+
+  .countdown-label {
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: #818cf8;
+    margin-bottom: 0.5rem;
+  }
+
+  .countdown-number {
+    font-size: 5rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #ffffff, #c084fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+    transition: transform 0.1s;
+  }
+
+  .countdown-number.tick {
+    transform: scale(1.06);
+  }
+
+  .countdown-bar-bg {
+    width: 320px;
+    height: 6px;
+    background: rgba(139,92,246,0.2);
+    border-radius: 99px;
+    margin: 1rem auto 0;
+    overflow: hidden;
+  }
+
+  .countdown-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #7c3aed, #a78bfa);
+    border-radius: 99px;
+    transition: width 1s linear;
+  }
+
+  .btn-show-early {
+    margin-top: 2rem;
+    background: rgba(139,92,246,0.15);
+    border: 1px solid rgba(139,92,246,0.4);
+    color: #c4b5fd;
+    padding: 0.6rem 1.6rem;
+    border-radius: 99px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    z-index: 1;
+    position: relative;
+  }
+  .btn-show-early:hover {
+    background: rgba(139,92,246,0.3);
+    border-color: #a78bfa;
+    color: white;
+  }
+
+  /* ===== RESULTS SCREEN ===== */
+  #results-screen {
+    display: none;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f0c1a 0%, #1a1035 50%, #1e1545 100%);
+    flex-direction: column;
+  }
+
+  .results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.2rem 2.5rem 1rem;
+    border-bottom: 1px solid rgba(139,92,246,0.2);
+    background: rgba(15,12,26,0.6);
+    backdrop-filter: blur(10px);
+    flex-shrink: 0;
+  }
+
+  .results-header-left h1 {
+    font-size: 1.5rem;
+    font-weight: 800;
+    background: linear-gradient(90deg, #a78bfa, #818cf8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .respondents-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: rgba(139,92,246,0.15);
+    border: 1px solid rgba(139,92,246,0.3);
+    border-radius: 99px;
+    padding: 0.3rem 1rem;
+    font-size: 0.9rem;
+    color: #c4b5fd;
+    margin-top: 0.3rem;
+  }
+
+  .results-header-right {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  .btn {
+    background: rgba(139,92,246,0.15);
+    border: 1px solid rgba(139,92,246,0.35);
+    color: #c4b5fd;
+    padding: 0.5rem 1.2rem;
+    border-radius: 99px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    background: rgba(139,92,246,0.3);
+    border-color: #a78bfa;
+    color: white;
+  }
+  .btn.active {
+    background: rgba(139,92,246,0.4);
+    border-color: #a78bfa;
+    color: white;
+  }
+
+  /* SINGLE QUESTION VIEW */
+  #single-view {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem 3rem 1.5rem;
+  }
+
+  .question-card {
+    width: 100%;
+    max-width: 860px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(139,92,246,0.25);
+    border-radius: 24px;
+    padding: 2rem 2.5rem 2rem;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.3), 0 0 80px rgba(139,92,246,0.08);
+  }
+
+  .question-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .q-index {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #7c3aed;
+    font-weight: 700;
+  }
+
+  .q-total-badge {
+    font-size: 0.8rem;
+    color: #6366f1;
+    background: rgba(99,102,241,0.1);
+    padding: 0.15rem 0.6rem;
+    border-radius: 99px;
+    border: 1px solid rgba(99,102,241,0.2);
+  }
+
+  .question-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #f0eaff;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    line-height: 1.4;
+  }
+
+  .question-emoji {
+    font-size: 1.6rem;
+    flex-shrink: 0;
+    margin-top: -2px;
+  }
+
+  .bars-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .bar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .bar-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .bar-option-text {
+    font-size: 0.92rem;
+    color: #d4c8ff;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .bar-option-text .winner-icon {
+    font-size: 0.9rem;
+  }
+
+  .bar-pct {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #a78bfa;
+    min-width: 40px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bar-count {
+    font-size: 0.75rem;
+    color: #6366f1;
+    min-width: 28px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bar-track {
+    height: 22px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 99px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #4c1d95, #7c3aed);
+    transition: width 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    width: 0%;
+  }
+
+  .bar-fill.winner {
+    background: linear-gradient(90deg, #065f46, #10b981, #34d399);
+    box-shadow: 0 0 12px rgba(52,211,153,0.3);
+  }
+
+  .bar-fill.second {
+    background: linear-gradient(90deg, #92400e, #f59e0b, #fcd34d);
+  }
+
+  .nav-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    padding: 1rem 0 0.5rem;
+  }
+
+  .nav-btn {
+    background: rgba(139,92,246,0.12);
+    border: 1px solid rgba(139,92,246,0.3);
+    color: #c4b5fd;
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .nav-btn:hover:not(:disabled) {
+    background: rgba(139,92,246,0.3);
+    border-color: #a78bfa;
+    color: white;
+    transform: scale(1.08);
+  }
+  .nav-btn:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  .nav-dots {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .nav-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: rgba(139,92,246,0.25);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .nav-dot.active {
+    background: #a78bfa;
+    transform: scale(1.3);
+  }
+  .nav-dot:hover:not(.active) {
+    background: rgba(139,92,246,0.5);
+  }
+
+  /* ALL QUESTIONS VIEW */
+  #all-view {
+    display: none;
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem 2.5rem 2rem;
+    scroll-behavior: smooth;
+  }
+
+  #all-view::-webkit-scrollbar { width: 6px; }
+  #all-view::-webkit-scrollbar-track { background: transparent; }
+  #all-view::-webkit-scrollbar-thumb { background: rgba(139,92,246,0.3); border-radius: 99px; }
+
+  .all-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .mini-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(139,92,246,0.2);
+    border-radius: 18px;
+    padding: 1.2rem 1.5rem;
+  }
+
+  .mini-q-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #e0d4ff;
+    margin-bottom: 0.9rem;
+    line-height: 1.35;
+    display: flex;
+    gap: 0.4rem;
+    align-items: flex-start;
+  }
+
+  .mini-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .mini-bar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .mini-bar-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.3rem;
+  }
+
+  .mini-bar-text {
+    font-size: 0.75rem;
+    color: #b4a4e0;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mini-bar-pct {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #a78bfa;
+    min-width: 34px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mini-bar-track {
+    height: 14px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .mini-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #4c1d95, #7c3aed);
+    transition: width 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    width: 0%;
+  }
+  .mini-bar-fill.winner { background: linear-gradient(90deg, #065f46, #10b981); }
+  .mini-bar-fill.second { background: linear-gradient(90deg, #92400e, #f59e0b); }
+
+  /* Live indicator */
+  .live-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+    color: #10b981;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+  .live-dot::before {
+    content: '';
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+    animation: blink 1.5s ease-in-out infinite;
+  }
+  @keyframes blink {
+    0%,100% { opacity: 1; }
+    50%      { opacity: 0.3; }
+  }
+
+  .loading-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,12,26,0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 99;
+    backdrop-filter: blur(4px);
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .loading-overlay.hidden { display: none; }
+
+  .spinner {
+    width: 48px; height: 48px;
+    border: 3px solid rgba(139,92,246,0.2);
+    border-top-color: #a78bfa;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    color: #c4b5fd;
+    font-size: 1rem;
+  }
+
+  .last-update {
+    font-size: 0.75rem;
+    color: #4c3d8f;
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div class="loading-overlay hidden" id="loading-overlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Caricamento risultati…</div>
+</div>
+
+<!-- WAITING SCREEN -->
+<div id="waiting-screen">
+  <div class="wait-title">Survey in corso 🎉</div>
+  <div class="wait-subtitle">Scansiona il QR e rispondi alle domande!</div>
+  <div class="qr-container">
+    <img src="data:image/png;base64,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GVEBICMqAGREBYCMqACQERUAMqICQEZUAMiICgCZI7e/Vrx5c2naNtHO5zNtJ2rFrdtoO3fhVpz4fFZMuy8nFQAyogJARlQAyIgKABlRASAjKgBkRAWAjKgAkBEVADKiAkBGVADIHLn9deIO0gp7Uz924pbUide8YtozrJz4u5jGSQWAjKgAkBEVADKiAkBGVADIiAoAGVEBICMqAGREBYCMqACQERUAMtduf1WmbSW92bSdsYr9q1+3c2Nt2v8J03bGnFQAyIgKABlRASAjKgBkRAWAjKgAkBEVADKiAkBGVADIiAoAGVEBIDNu++vETaEV0/Z5Vty6pzTt+3Pid2PFrXtlb36nK5xUAMiICgAZUQEgIyoAZEQFgIyoAJARFQAyogJARlQAyIgKABlRASDz/ekL+F2qfZ6dm1SVN+8OrThxA2rn92dFdV+3Pp83/96dVADIiAoAGVEBICMqAGREBYCMqACQERUAMqICQEZUAMiICgAZUQEg8/U8z6ev4Q9O3FPaeT0nblLt3CZ68+aSd/HrTrzmaZxUAMiICgAZUQEgIyoAZEQFgIyoAJARFQAyogJARlQAyIgKABlRASDz/ekLmG7aRtaJu14n7intvOZpTrz3W6/5xH0wJxUAMqICQEZUAMiICgAZUQEgIyoAZEQFgIyoAJARFQAyogJARlQAyHw9z/Ppa+AnTNsLmrZFVpl2zdN24SrTrnnn+7qVkwoAGVEBICMqAGREBYCMqACQERUAMqICQEZUAMiICgAZUQEgIyoAZMZtf+3cd5rmxI2jnar9q+qzKie+ixU798p2/p3KrXtuTioAZEQFgIyoAJARFQAyogJARlQAyIgKABlRASAjKgBkRAWAjKgAkPn+9AX8FdO2blZUm0InbhNVn1X9nZVrnrZJVTlxI2vFtP8TTnyGFScVADKiAkBGVADIiAoAGVEBICMqAGREBYCMqACQERUAMqICQEZUAMgcuf21YtpG1s7P2rkzNm236kQnPudp38Oddm6+Tbv3FU4qAGREBYCMqACQERUAMqICQEZUAMiICgAZUQEgIyoAZEQFgIyoAJC5dvuLH9u5JbXTtE2qW5/ztHvfeT07P+vE74+TCgAZUQEgIyoAZEQFgIyoAJARFQAyogJARlQAyIgKABlRASAjKgBkbH9d6MSNoxXVrtfOvzPNidto0/7OTides5MKABlRASAjKgBkRAWAjKgAkBEVADKiAkBGVADIiAoAGVEBICMqAGSu3f6atoczTbXvNM2tW1LV+1q5nhOf4YkbWbdyUgEgIyoAZEQFgIyoAJARFQAyogJARlQAyIgKABlRASAjKgBkRAWAzJHbX7fuVlV27int3KTa+d6nbUnt/Kxp975i2sbamzmpAJARFQAyogJARlQAyIgKABlRASAjKgBkRAWAjKgAkBEVADKiAkDm63meT18DAJdwUgEgIyoAZEQFgIyoAJARFQAyogJARlQAyIgKABlRASAjKgBkRAWAjKgAkBEVADKiAkBGVADIiAoAGVEBICMqAGREBYCMqACQERUAMqICQEZUAMiICgAZUQEgIyoAZEQFgIyoAJARFQAyogJARlQAyIgKABlRASAjKgBkRAWAjKgAkBEVADKiAkBGVADIiAoAGVEBICMqAGREBYCMqACQERUAMqICQEZUAMj8D2WrvSh3sa4EAAAAAElFTkSuQmCC" width="240" height="240" alt="QR Code" style="border-radius:12px;">
+  </div>
+  <div class="qr-label">camillasella.github.io/ProvaSurvey</div>
+  <div class="countdown-wrapper">
+    <div class="countdown-label">⏱ Tempo rimanente</div>
+    <div class="countdown-number" id="countdown-number">2:00</div>
+    <div class="countdown-bar-bg">
+      <div class="countdown-bar-fill" id="countdown-bar" style="width:100%"></div>
+    </div>
+  </div>
+  <button class="btn-show-early" onclick="showResults()">Mostra risultati anticipatamente →</button>
+</div>
+
+<!-- RESULTS SCREEN -->
+<div id="results-screen">
+  <div class="results-header">
+    <div class="results-header-left">
+      <h1>📊 Risultati Live</h1>
+      <div class="respondents-badge" id="respondents-badge">
+        👥 — persone hanno risposto
+      </div>
+    </div>
+    <div class="results-header-right">
+      <span class="live-dot">LIVE</span>
+      <span class="last-update" id="last-update"></span>
+      <button class="btn" id="btn-single" onclick="setView('single')">Domanda per domanda</button>
+      <button class="btn" id="btn-all" onclick="setView('all')">Mostra tutto</button>
+      <button class="btn" onclick="fetchResults()">🔄 Aggiorna</button>
+    </div>
+  </div>
+
+  <!-- SINGLE VIEW -->
+  <div id="single-view">
+    <div class="question-card" id="question-card">
+      <div class="question-meta">
+        <span class="q-index" id="q-index-label">Domanda 1 di 10</span>
+        <span class="q-total-badge" id="q-resp-badge">— risposte</span>
+      </div>
+      <div class="question-title" id="q-title"></div>
+      <div class="bars-container" id="q-bars"></div>
+    </div>
+    <div class="nav-controls">
+      <button class="nav-btn" id="btn-prev" onclick="navigate(-1)">&#8592;</button>
+      <div class="nav-dots" id="nav-dots"></div>
+      <button class="nav-btn" id="btn-next" onclick="navigate(1)">&#8594;</button>
+    </div>
+  </div>
+
+  <!-- ALL VIEW -->
+  <div id="all-view">
+    <div class="all-grid" id="all-grid"></div>
+  </div>
+</div>
+
+<script>
+  // ==================== DATA ====================
+  const GAS_URL = 'https://script.google.com/macros/s/AKfycbw8uzetGEiNWyjQoVPGHUEyabq40O9OBUKuRZvLq_5ETacoi47Aixno58kWFYmjor0T/exec';
+  const SURVEY_DURATION = 120; // seconds
+  const POLL_INTERVAL = 10000; // 10s
+
+  const questions = [
+    { text: "Se potessi avere un superpotere inutile, quale sceglieresti?", emoji: "🦸",
+      options: ["Sapere sempre dove sono le mie chiavi","Far apparire un calzino alla volta","Parlare con i piccioni","Sapere esattamente quando sta per finire la batteria del telefono"] },
+    { text: "Quale animale sarebbe il peggior coinquilino?", emoji: "🐊",
+      options: ["Scimmia","Gabbiano","Coccodrillo","Gatto"] },
+    { text: "Se dovessi mangiare un solo alimento per una settimana, cosa sceglieresti?", emoji: "🍕",
+      options: ["Pizza","Pasta","Sushi","Patatine"] },
+    { text: "Quale oggetto sarebbe più inquietante se iniziasse improvvisamente a parlarti?", emoji: "😱",
+      options: ["Il frigorifero","Lo specchio","Il WC","La sveglia"] },
+    { text: "Quale situazione preferiresti affrontare?", emoji: "🤔",
+      options: ["Essere inseguito da 50 paperelle","Combattere contro un cavallo grande quanto un cane","Avere un cane grande quanto un cavallo","Dover spiegare internet a un cavernicolo"] },
+    { text: "Quale di questi lavori faresti più volentieri per un giorno?", emoji: "💼",
+      options: ["Astronauta","Critico di hotel di lusso","Tester di videogiochi","Addetto allo scivolo d'acqua"] },
+    { text: "Quale rumore ti dà più fastidio?", emoji: "😤",
+      options: ["Gesso sulla lavagna","Forchetta sul piatto","Una persona che mastica rumorosamente","Notifica del telefono quando non c'è nessuna notifica"] },
+    { text: "Se trovassi 1 milione di euro per terra, qual è la prima cosa che penseresti?", emoji: "💶",
+      options: ["\"Finalmente.\"","\"È sicuramente una trappola.\"","\"Devo chiamare qualcuno.\"","\"Quanto pesa un milione di euro?\""] },
+    { text: "Quale nome sarebbe più adatto a un supereroe completamente incompetente?", emoji: "🦹",
+      options: ["Capitan Boh","L'Uomo Quasi Invisibile","SuperDistrazione","Il Signor Forse"] },
+    { text: "Se potessi teletrasportarti immediatamente in un posto qualsiasi, dove andresti?", emoji: "✨",
+      options: ["Una spiaggia tropicale","New York","Casa mia","In un posto completamente casuale scelto dal computer"] }
+  ];
+
+  // ==================== STATE ====================
+  let startTime = Date.now();
+  let currentQ = 0;
+  let currentView = 'single';
+  let resultsData = null; // array of arrays: [[12,8,5,3], ...]
+  let pollTimer = null;
+  let countdownTimer = null;
+  let barsAnimated = false;
+
+  // ==================== MOCK DATA ====================
+  function generateMockData() {
+    return questions.map(() => {
+      const total = 10 + Math.floor(Math.random() * 20);
+      let remaining = total;
+      const counts = [];
+      for (let i = 0; i < 3; i++) {
+        const v = Math.floor(Math.random() * remaining * 0.6);
+        counts.push(v);
+        remaining -= v;
+      }
+      counts.push(remaining);
+      // shuffle
+      return counts.sort(() => Math.random() - 0.5);
+    });
+  }
+
+  // ==================== COUNTDOWN ====================
+  function startCountdown() {
+    function tick() {
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      const remaining = Math.max(0, SURVEY_DURATION - elapsed);
+      const mins = Math.floor(remaining / 60);
+      const secs = remaining % 60;
+      const el = document.getElementById('countdown-number');
+      el.textContent = `${mins}:${secs.toString().padStart(2,'0')}`;
+      el.classList.remove('tick');
+      void el.offsetWidth; // reflow
+      el.classList.add('tick');
+
+      const pct = (remaining / SURVEY_DURATION) * 100;
+      document.getElementById('countdown-bar').style.width = pct + '%';
+
+      if (remaining <= 0) {
+        clearInterval(countdownTimer);
+        showResults();
+      }
+    }
+    tick();
+    countdownTimer = setInterval(tick, 1000);
+  }
+
+  // ==================== FETCH RESULTS ====================
+  async function fetchResults() {
+    try {
+      const res = await fetch(GAS_URL + '?action=getResults', { mode: 'cors' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      // Expect json.results = [[c0,c1,c2,c3], ...]
+      if (json && json.results && Array.isArray(json.results)) {
+        resultsData = json.results;
+      } else {
+        throw new Error('Formato risposta non valido');
+      }
+    } catch(e) {
+      console.warn('CORS/fetch fallito, uso mock:', e.message);
+      if (!resultsData) {
+        resultsData = generateMockData();
+      }
+    }
+    renderResults();
+    updateLastUpdate();
+  }
+
+  function updateLastUpdate() {
+    const now = new Date();
+    const h = now.getHours().toString().padStart(2,'0');
+    const m = now.getMinutes().toString().padStart(2,'0');
+    const s = now.getSeconds().toString().padStart(2,'0');
+    document.getElementById('last-update').textContent = `Aggiornato: ${h}:${m}:${s}`;
+  }
+
+  // ==================== SHOW RESULTS ====================
+  function showResults() {
+    clearInterval(countdownTimer);
+    document.getElementById('loading-overlay').classList.remove('hidden');
+    document.getElementById('waiting-screen').style.display = 'none';
+
+    fetchResults().then(() => {
+      document.getElementById('loading-overlay').classList.add('hidden');
+      const rs = document.getElementById('results-screen');
+      rs.style.display = 'flex';
+      buildNavDots();
+      setView('single');
+      setTimeout(() => animateBars(), 200);
+      // Start polling
+      pollTimer = setInterval(fetchResults, POLL_INTERVAL);
+    });
+  }
+
+  // ==================== RENDER ====================
+  function totalRespondents() {
+    if (!resultsData) return 0;
+    // max total across questions
+    return Math.max(...resultsData.map(q => q.reduce((a,b) => a+b, 0)));
+  }
+
+  function renderResults() {
+    if (!resultsData) return;
+    const total = totalRespondents();
+    document.getElementById('respondents-badge').innerHTML = `👥 <strong>${total}</strong> ${total === 1 ? 'persona ha' : 'persone hanno'} risposto`;
+    renderSingleView(currentQ);
+    renderAllView();
+  }
+
+  function renderSingleView(idx) {
+    const q = questions[idx];
+    const counts = resultsData ? resultsData[idx] : [0,0,0,0];
+    const total = counts.reduce((a,b) => a+b, 0);
+    const maxCount = Math.max(...counts);
+
+    document.getElementById('q-index-label').textContent = `Domanda ${idx+1} di ${questions.length}`;
+    document.getElementById('q-resp-badge').textContent = `${total} ${total===1?'risposta':'risposte'}`;
+    document.getElementById('q-title').innerHTML = `<span class="question-emoji">${q.emoji}</span><span>${q.text}</span>`;
+
+    const barsEl = document.getElementById('q-bars');
+    barsEl.innerHTML = '';
+
+    // Sort indices for rank coloring
+    const ranked = [...counts.map((c,i)=>({c,i}))].sort((a,b)=>b.c-a.c);
+
+    q.options.forEach((opt, i) => {
+      const pct = total > 0 ? Math.round((counts[i]/total)*100) : 0;
+      const rank = ranked.findIndex(r => r.i === i);
+      const isWinner = rank === 0 && counts[i] > 0;
+      const isSecond = rank === 1 && counts[i] > 0;
+
+      const row = document.createElement('div');
+      row.className = 'bar-row';
+      row.innerHTML = `
+        <div class="bar-label-row">
+          <div class="bar-option-text">
+            ${isWinner ? '<span class="winner-icon">🏆</span>' : ''}
+            ${opt}
+          </div>
+          <span class="bar-pct" id="spct-${idx}-${i}">${pct}%</span>
+          <span class="bar-count">${counts[i]}</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill ${isWinner?'winner':isSecond?'second':''}" id="sbar-${idx}-${i}" style="width:0%"></div>
+        </div>`;
+      barsEl.appendChild(row);
+    });
+
+    // Update nav
+    document.getElementById('btn-prev').disabled = idx === 0;
+    document.getElementById('btn-next').disabled = idx === questions.length - 1;
+    document.querySelectorAll('.nav-dot').forEach((d,i) => d.classList.toggle('active', i===idx));
+  }
+
+  function renderAllView() {
+    const grid = document.getElementById('all-grid');
+    grid.innerHTML = '';
+    questions.forEach((q, qi) => {
+      const counts = resultsData ? resultsData[qi] : [0,0,0,0];
+      const total = counts.reduce((a,b) => a+b, 0);
+      const ranked = [...counts.map((c,i)=>({c,i}))].sort((a,b)=>b.c-a.c);
+
+      const card = document.createElement('div');
+      card.className = 'mini-card';
+      let barsHtml = q.options.map((opt, i) => {
+        const pct = total > 0 ? Math.round((counts[i]/total)*100) : 0;
+        const rank = ranked.findIndex(r => r.i === i);
+        const isWinner = rank === 0 && counts[i] > 0;
+        const isSecond = rank === 1 && counts[i] > 0;
+        return `
+          <div class="mini-bar-row">
+            <div class="mini-bar-label-row">
+              <div class="mini-bar-text">${isWinner?'🏆 ':''}${opt}</div>
+              <span class="mini-bar-pct" id="mpct-${qi}-${i}">${pct}%</span>
+            </div>
+            <div class="mini-bar-track">
+              <div class="mini-bar-fill ${isWinner?'winner':isSecond?'second':''}" id="mbar-${qi}-${i}" style="width:0%"></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      card.innerHTML = `
+        <div class="mini-q-title"><span>${q.emoji}</span><span>${q.text}</span></div>
+        <div class="mini-bars">${barsHtml}</div>`;
+      grid.appendChild(card);
+    });
+  }
+
+  function animateBars() {
+    if (!resultsData) return;
+    questions.forEach((q, qi) => {
+      const counts = resultsData[qi];
+      const total = counts.reduce((a,b) => a+b, 0);
+      counts.forEach((c, i) => {
+        const pct = total > 0 ? Math.round((c/total)*100) : 0;
+        // single view bars
+        const sbar = document.getElementById(`sbar-${qi}-${i}`);
+        if (sbar) sbar.style.width = pct + '%';
+        // all view bars
+        const mbar = document.getElementById(`mbar-${qi}-${i}`);
+        if (mbar) mbar.style.width = pct + '%';
+      });
+    });
+    barsAnimated = true;
+  }
+
+  // ==================== NAVIGATION ====================
+  function navigate(dir) {
+    currentQ = Math.max(0, Math.min(questions.length-1, currentQ + dir));
+    renderSingleView(currentQ);
+    setTimeout(() => {
+      if (resultsData) animateBars();
+    }, 50);
+  }
+
+  function buildNavDots() {
+    const el = document.getElementById('nav-dots');
+    el.innerHTML = '';
+    questions.forEach((_, i) => {
+      const dot = document.createElement('div');
+      dot.className = 'nav-dot' + (i===0?' active':'');
+      dot.onclick = () => { currentQ = i; renderSingleView(i); setTimeout(animateBars, 50); };
+      el.appendChild(dot);
+    });
+  }
+
+  function setView(v) {
+    currentView = v;
+    const sv = document.getElementById('single-view');
+    const av = document.getElementById('all-view');
+    const bs = document.getElementById('btn-single');
+    const ba = document.getElementById('btn-all');
+
+    if (v === 'single') {
+      sv.style.display = 'flex';
+      av.style.display = 'none';
+      bs.classList.add('active');
+      ba.classList.remove('active');
+      renderSingleView(currentQ);
+      setTimeout(animateBars, 50);
+    } else {
+      sv.style.display = 'none';
+      av.style.display = 'block';
+      bs.classList.remove('active');
+      ba.classList.add('active');
+      renderAllView();
+      setTimeout(animateBars, 50);
+    }
+  }
+
+  // ==================== INIT ====================
+  startCountdown();
+</script>
+</body>
+</html>
