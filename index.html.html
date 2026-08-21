@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Survey del Team 🎉</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  .header {
+    text-align: center;
+    color: white;
+    padding: 30px 0 20px;
+  }
+  .header h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+  .header p { font-size: 1rem; opacity: 0.85; }
+  .progress-bar-wrap {
+    background: rgba(255,255,255,0.3);
+    border-radius: 20px;
+    height: 8px;
+    margin: 18px 0 28px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 8px;
+    background: white;
+    border-radius: 20px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+  .progress-label {
+    color: white;
+    font-size: 0.85rem;
+    text-align: center;
+    margin-top: -20px;
+    margin-bottom: 24px;
+    opacity: 0.9;
+  }
+  .card {
+    background: white;
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 20px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+    display: none;
+    animation: fadeIn 0.35s ease;
+  }
+  .card.active { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(12px); } to { opacity:1; transform: translateY(0); } }
+  .question-num {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #764ba2;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+  }
+  .question-text {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #1a1a2e;
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    border: 2px solid #e8e8f0;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-size: 0.97rem;
+    color: #333;
+  }
+  .option:hover { border-color: #764ba2; background: #f6f3ff; transform: translateX(3px); }
+  .option.selected { border-color: #764ba2; background: #f0ebff; color: #4a2080; font-weight: 600; }
+  .option.selected .opt-letter { background: #764ba2; color: white; }
+  .opt-letter {
+    width: 32px; height: 32px;
+    background: #e8e8f0;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.85rem;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 24px;
+  }
+  .btn {
+    flex: 1;
+    padding: 13px 20px;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-back { background: #f0ebff; color: #764ba2; }
+  .btn-back:hover { background: #e0d5ff; }
+  .btn-next { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+  .btn-next:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-next:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-submit { background: linear-gradient(135deg, #11998e, #38ef7d); color: white; }
+  .btn-submit:hover { opacity: 0.9; transform: translateY(-1px); }
+  .thank-you {
+    background: white;
+    border-radius: 20px;
+    padding: 48px 28px;
+    text-align: center;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+    display: none;
+  }
+  .thank-you.active { display: block; animation: fadeIn 0.4s ease; }
+  .thank-you .emoji { font-size: 3.5rem; margin-bottom: 16px; }
+  .thank-you h2 { font-size: 1.6rem; color: #1a1a2e; margin-bottom: 10px; }
+  .thank-you p { color: #666; font-size: 1rem; line-height: 1.6; }
+  .results-summary {
+    margin-top: 24px;
+    text-align: left;
+    background: #f8f7ff;
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .results-summary h3 { color: #764ba2; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 14px; }
+  .result-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; font-size: 0.9rem; color: #444; }
+  .result-item:last-child { border-bottom: none; }
+  .result-item strong { color: #764ba2; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🎉 Survey del Team</h1>
+    <p>Domande assolutamente serie e professionali</p>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <div class="progress-label" id="progressLabel">Domanda 1 di 10</div>
+  </div>
+
+  <div id="surveyCards"></div>
+  <div class="thank-you" id="thankYou">
+    <div class="emoji">🎊</div>
+    <h2>Grazie mille!</h2>
+    <p>Le tue risposte sono state registrate.<br>Ora vai a prendere un caffè, te lo sei meritato.</p>
+    <div class="results-summary" id="resultsSummary"></div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    text: "Se potessi avere un superpotere inutile, quale sceglieresti?",
+    emoji: "🦸",
+    options: [
+      "Sapere sempre dove sono le mie chiavi",
+      "Far apparire un calzino alla volta",
+      "Parlare con i piccioni",
+      "Sapere esattamente quando sta per finire la batteria del telefono"
+    ]
+  },
+  {
+    text: "Quale animale sarebbe il peggior coinquilino?",
+    emoji: "🐊",
+    options: ["Scimmia", "Gabbiano", "Coccodrillo", "Gatto"]
+  },
+  {
+    text: "Se dovessi mangiare un solo alimento per una settimana, cosa sceglieresti?",
+    emoji: "🍕",
+    options: ["Pizza", "Pasta", "Sushi", "Patatine"]
+  },
+  {
+    text: "Quale oggetto sarebbe più inquietante se iniziasse improvvisamente a parlarti?",
+    emoji: "😱",
+    options: ["Il frigorifero", "Lo specchio", "Il WC", "La sveglia"]
+  },
+  {
+    text: "Quale situazione preferiresti affrontare?",
+    emoji: "🤔",
+    options: [
+      "Essere inseguito da 50 paperelle",
+      "Combattere contro un cavallo grande quanto un cane",
+      "Avere un cane grande quanto un cavallo",
+      "Dover spiegare internet a un cavernicolo"
+    ]
+  },
+  {
+    text: "Quale di questi lavori faresti più volentieri per un giorno?",
+    emoji: "💼",
+    options: ["Astronauta", "Critico di hotel di lusso", "Tester di videogiochi", "Addetto allo scivolo d'acqua"]
+  },
+  {
+    text: "Quale rumore ti dà più fastidio?",
+    emoji: "😤",
+    options: [
+      "Gesso sulla lavagna",
+      "Forchetta sul piatto",
+      "Una persona che mastica rumorosamente",
+      "Notifica del telefono quando non c'è nessuna notifica"
+    ]
+  },
+  {
+    text: "Se trovassi 1 milione di euro per terra, qual è la prima cosa che penseresti?",
+    emoji: "💶",
+    options: [
+      "\"Finalmente.\"",
+      "\"È sicuramente una trappola.\"",
+      "\"Devo chiamare qualcuno.\"",
+      "\"Quanto pesa un milione di euro?\""
+    ]
+  },
+  {
+    text: "Quale nome sarebbe più adatto a un supereroe completamente incompetente?",
+    emoji: "🦹",
+    options: ["Capitan Boh", "L'Uomo Quasi Invisibile", "SuperDistrazione", "Il Signor Forse"]
+  },
+  {
+    text: "Se potessi teletrasportarti immediatamente in un posto qualsiasi, dove andresti?",
+    emoji: "✨",
+    options: [
+      "Una spiaggia tropicale",
+      "New York",
+      "Casa mia",
+      "In un posto completamente casuale scelto dal computer"
+    ]
+  }
+];
+
+const letters = ['A','B','C','D'];
+let answers = new Array(questions.length).fill(null);
+let current = 0;
+
+function buildCards() {
+  const container = document.getElementById('surveyCards');
+  questions.forEach((q, i) => {
+    const card = document.createElement('div');
+    card.className = 'card' + (i === 0 ? ' active' : '');
+    card.id = 'card-' + i;
+    card.innerHTML = `
+      <div class="question-num">${q.emoji} Domanda ${i+1}</div>
+      <div class="question-text">${q.text}</div>
+      <div class="options" id="opts-${i}">
+        ${q.options.map((opt, j) => `
+          <div class="option" data-q="${i}" data-a="${j}" onclick="selectAnswer(${i},${j})">
+            <div class="opt-letter">${letters[j]}</div>
+            <span>${opt}</span>
+          </div>
+        `).join('')}
+      </div>
+      <div class="nav">
+        ${i > 0 ? `<button class="btn btn-back" onclick="goTo(${i-1})">← Indietro</button>` : '<div></div>'}
+        ${i < questions.length - 1
+          ? `<button class="btn btn-next" id="next-${i}" onclick="goTo(${i+1})" disabled>Avanti →</button>`
+          : `<button class="btn btn-submit" id="next-${i}" onclick="submitSurvey()" disabled>Invia risposte 🎉</button>`
+        }
+      </div>
+    `;
+    container.appendChild(card);
+  });
+  updateProgress();
+}
+
+function selectAnswer(q, a) {
+  answers[q] = a;
+  document.querySelectorAll(`#opts-${q} .option`).forEach((el, j) => {
+    el.classList.toggle('selected', j === a);
+  });
+  const nextBtn = document.getElementById('next-' + q);
+  if (nextBtn) nextBtn.disabled = false;
+}
+
+function goTo(index) {
+  document.getElementById('card-' + current).classList.remove('active');
+  current = index;
+  document.getElementById('card-' + current).classList.add('active');
+  updateProgress();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateProgress() {
+  const pct = ((current) / questions.length) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `Domanda ${current+1} di ${questions.length}`;
+}
+
+function submitSurvey() {
+  document.getElementById('card-' + current).classList.remove('active');
+  document.getElementById('progressBar').style.width = '100%';
+  document.getElementById('progressLabel').textContent = 'Completato! 🎉';
+
+  const summary = document.getElementById('resultsSummary');
+  summary.innerHTML = '<h3>Le tue risposte</h3>' +
+    questions.map((q, i) => `
+      <div class="result-item">
+        <span>${q.emoji} ${q.text.substring(0,38)}…</span>
+        <strong>${letters[answers[i]]}) ${q.options[answers[i]].substring(0,22)}${q.options[answers[i]].length > 22 ? '…' : ''}</strong>
+      </div>
+    `).join('');
+
+  document.getElementById('thankYou').classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+buildCards();
+</script>
+</body>
+</html>
